@@ -20,7 +20,7 @@ class BreezeLoginApp extends StatelessWidget {
 
     return MaterialApp(
       debugShowCheckedModeBanner: false,
-      title: 'Breeze Login',
+      title: 'Glassmorphic Login',
       theme: ThemeData(
         useMaterial3: true,
         brightness: Brightness.light,
