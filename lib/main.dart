@@ -1,12 +1,10 @@
-import 'dart:ui';
-
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'dart:ui' as ui;
 
-void main() => runApp(const BreezeLoginApp());
+void main() => runApp(const BreezeAIChatApp());
 
 const _accent = Color(0xFF1EBB93);
-const _panelRadius = 30.0;
 
 extension _ColorOpacityCompat on Color {
   /// Provides forward-compatible opacity adjustments without relying on
@@ -22,8 +20,8 @@ extension _ColorOpacityCompat on Color {
   }
 }
 
-class BreezeLoginApp extends StatelessWidget {
-  const BreezeLoginApp({super.key});
+class BreezeAIChatApp extends StatelessWidget {
+  const BreezeAIChatApp({super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -34,7 +32,7 @@ class BreezeLoginApp extends StatelessWidget {
 
     return MaterialApp(
       debugShowCheckedModeBanner: false,
-      title: 'Glassmorphic Login',
+      title: 'AI Chat',
       theme: ThemeData(
         useMaterial3: true,
         brightness: Brightness.light,
@@ -42,35 +40,103 @@ class BreezeLoginApp extends StatelessWidget {
         scaffoldBackgroundColor: const Color(0xFFF8FAFD),
         fontFamily: 'SF Pro Text',
       ),
-      home: const BreezeLogin(),
+      home: const BreezeAIChat(),
     );
   }
 }
 
-class BreezeLogin extends StatefulWidget {
-  const BreezeLogin({super.key});
+class BreezeAIChat extends StatefulWidget {
+  const BreezeAIChat({super.key});
 
   @override
-  State<BreezeLogin> createState() => _BreezeLoginState();
+  State<BreezeAIChat> createState() => _BreezeAIChatState();
 }
 
-class _BreezeLoginState extends State<BreezeLogin> {
-  final _emailCtrl = TextEditingController();
-  final _passwordCtrl = TextEditingController();
-  bool _rememberMe = true;
+class ChatMessage {
+  final String text;
+  final bool isUser;
+  final DateTime timestamp;
+
+  ChatMessage({
+    required this.text,
+    required this.isUser,
+    required this.timestamp,
+  });
+}
+
+class _BreezeAIChatState extends State<BreezeAIChat> {
+  final _messageCtrl = TextEditingController();
+  final _scrollController = ScrollController();
+  final List<ChatMessage> _messages = [];
+  bool _isTyping = false;
 
   @override
   void dispose() {
-    _emailCtrl.dispose();
-    _passwordCtrl.dispose();
+    _messageCtrl.dispose();
+    _scrollController.dispose();
     super.dispose();
   }
 
-  void _submit() {
+  void _sendMessage() {
+    if (_messageCtrl.text.trim().isEmpty) return;
+
     FocusScope.of(context).unfocus();
     HapticFeedback.lightImpact();
-    ScaffoldMessenger.of(context)
-        .showSnackBar(const SnackBar(content: Text('Signed in (demo)')));
+
+    setState(() {
+      _messages.add(ChatMessage(
+        text: _messageCtrl.text,
+        isUser: true,
+        timestamp: DateTime.now(),
+      ));
+      _isTyping = true;
+    });
+
+    final userMessage = _messageCtrl.text;
+    _messageCtrl.clear();
+
+    // Simulate AI response
+    Future.delayed(const Duration(milliseconds: 1500), () {
+      if (mounted) {
+        setState(() {
+          _messages.add(ChatMessage(
+            text: _generateAIResponse(userMessage),
+            isUser: false,
+            timestamp: DateTime.now(),
+          ));
+          _isTyping = false;
+        });
+        _scrollToBottom();
+      }
+    });
+
+    _scrollToBottom();
+  }
+
+  String _generateAIResponse(String userMessage) {
+    // Simple demo responses
+    final lower = userMessage.toLowerCase();
+    if (lower.contains('hello') || lower.contains('hi')) {
+      return 'Hello! How can I assist you today?';
+    } else if (lower.contains('how are you')) {
+      return 'I\'m doing great, thank you for asking! How can I help you?';
+    } else if (lower.contains('help')) {
+      return 'I\'m here to help! You can ask me anything you\'d like.';
+    } else {
+      return 'That\'s an interesting question! This is a demo AI chat interface. In a real app, this would connect to an AI service like OpenAI or Claude.';
+    }
+  }
+
+  void _scrollToBottom() {
+    Future.delayed(const Duration(milliseconds: 100), () {
+      if (_scrollController.hasClients) {
+        _scrollController.animateTo(
+          _scrollController.position.maxScrollExtent,
+          duration: const Duration(milliseconds: 300),
+          curve: Curves.easeOut,
+        );
+      }
+    });
   }
 
   @override
@@ -81,207 +147,204 @@ class _BreezeLoginState extends State<BreezeLogin> {
         Scaffold(
           backgroundColor: Colors.transparent,
           body: SafeArea(
-            child: LayoutBuilder(
-              builder: (context, constraints) {
-                final width = (constraints.maxWidth - 32)
-                    .clamp(300.0, 420.0)
-                    .toDouble();
-
-                return SingleChildScrollView(
-                  padding: const EdgeInsets.symmetric(vertical: 48),
-                  physics: const BouncingScrollPhysics(),
-                  child: Center(
-                    child: _GlassPanel(
-                      width: width,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          const SizedBox(height: 4),
-                          const _LockBadge(),
-                          const SizedBox(height: 24),
-                          const Text(
-                            'Welcome back',
-                            textAlign: TextAlign.center,
-                            style: TextStyle(
-                              fontSize: 30,
-                              fontWeight: FontWeight.w700,
-                              color: Color(0xFF1A1A1A),
-                              letterSpacing: -0.5,
+            child: Column(
+              children: [
+                // Top bar
+                Container(
+                  margin: const EdgeInsets.all(16),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(20),
+                    child: BackdropFilter(
+                      filter: ui.ImageFilter.blur(sigmaX: 15, sigmaY: 15),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                            colors: [
+                              Colors.white.compatOpacity(0.95),
+                              Colors.white.compatOpacity(0.85),
+                            ],
+                          ),
+                          borderRadius: BorderRadius.circular(20),
+                          border: Border.all(
+                            color: Colors.white.compatOpacity(0.8),
+                            width: 2,
+                          ),
+                          boxShadow: [
+                            BoxShadow(
+                              color: const Color(0xFF667EEA).compatOpacity(0.12),
+                              blurRadius: 25,
+                              spreadRadius: 3,
+                              offset: const Offset(0, 8),
                             ),
-                          ),
-                          const SizedBox(height: 10),
-                          Text(
-                            'Sign in to continue building.',
-                            textAlign: TextAlign.center,
-                            style: TextStyle(
-                              color: const Color(0xFF666666),
-                              fontSize: 15,
-                              height: 1.4,
-                              letterSpacing: 0.1,
-                              fontWeight: FontWeight.w400,
+                            BoxShadow(
+                              color: Colors.black.compatOpacity(0.06),
+                              blurRadius: 15,
+                              offset: const Offset(0, 4),
                             ),
-                          ),
-                          const SizedBox(height: 32),
-                          _InputField(
-                            controller: _emailCtrl,
-                            hint: 'Email address',
-                            icon: Icons.mail_rounded,
-                            keyboardType: TextInputType.emailAddress,
-                          ),
-                          const SizedBox(height: 18),
-                          _InputField(
-                            controller: _passwordCtrl,
-                            hint: 'Password',
-                            icon: Icons.lock_rounded,
-                            obscure: true,
-                            onSubmitted: (_) => _submit(),
-                          ),
-                          const SizedBox(height: 18),
-                          Row(
-                            children: [
-                              SizedBox(
-                                width: 20,
-                                height: 20,
-                                child: Checkbox(
-                                  value: _rememberMe,
-                                  onChanged: (value) =>
-                                      setState(() => _rememberMe = value ?? false),
-                                  activeColor: const Color(0xFF1976D2),
-                                  checkColor: Colors.white,
-                                  side: BorderSide(
-                                    color: const Color(0xFFCCCCCC),
-                                    width: 1.5,
+                          ],
+                        ),
+                        child: Row(
+                          children: [
+                            // Logo
+                            Container(
+                              width: 36,
+                              height: 36,
+                              decoration: BoxDecoration(
+                                gradient: const LinearGradient(
+                                  begin: Alignment.topLeft,
+                                  end: Alignment.bottomRight,
+                                  colors: [
+                                    Color(0xFF667EEA),
+                                    Color(0xFF764BA2),
+                                  ],
+                                ),
+                                borderRadius: BorderRadius.circular(10),
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: const Color(0xFF667EEA).compatOpacity(0.3),
+                                    blurRadius: 10,
+                                    spreadRadius: 1,
                                   ),
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(5),
-                                  ),
-                                  materialTapTargetSize:
-                                      MaterialTapTargetSize.shrinkWrap,
-                                ),
+                                ],
                               ),
-                              const SizedBox(width: 10),
-                              const Text(
-                                'Remember me',
-                                style: TextStyle(
-                                  color: Color(0xFF333333),
-                                  fontWeight: FontWeight.w500,
-                                  fontSize: 14,
-                                ),
+                              child: const Icon(
+                                Icons.auto_awesome_rounded,
+                                size: 20,
+                                color: Colors.white,
                               ),
-                              const SizedBox(width: 8),
-                              Expanded(
-                                child: Align(
-                                  alignment: Alignment.centerRight,
-                                  child: TextButton(
-                                    onPressed: () =>
-                                        ScaffoldMessenger.of(context).showSnackBar(
-                                      const SnackBar(
-                                        content: Text('Reset password (coming soon)'),
-                                      ),
-                                    ),
-                                    style: TextButton.styleFrom(
-                                      foregroundColor: const Color(0xFF1976D2),
-                                      padding: EdgeInsets.zero,
-                                      minimumSize: Size.zero,
-                                    ),
-                                    child: const Text(
-                                      'Forgot password?',
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: TextStyle(
-                                        fontWeight: FontWeight.w700,
-                                        fontSize: 14,
-                                      ),
-                                    ),
-                                  ),
+                            ),
+                            const Spacer(),
+                            // History icon
+                            _GlassIconButton(
+                              icon: Icons.history_rounded,
+                              onPressed: () => HapticFeedback.lightImpact(),
+                            ),
+                            const SizedBox(width: 10),
+                            // New chat icon
+                            _GlassIconButton(
+                              icon: Icons.edit_outlined,
+                              onPressed: () => HapticFeedback.lightImpact(),
+                            ),
+                            const SizedBox(width: 10),
+                            // Profile icon
+                            Container(
+                              width: 36,
+                              height: 36,
+                              decoration: BoxDecoration(
+                                gradient: LinearGradient(
+                                  begin: Alignment.topLeft,
+                                  end: Alignment.bottomRight,
+                                  colors: [
+                                    const Color(0xFFE5E5EA).compatOpacity(0.8),
+                                    const Color(0xFFD1D1D6).compatOpacity(0.6),
+                                  ],
                                 ),
+                                shape: BoxShape.circle,
                               ),
-                            ],
-                          ),
-                          const SizedBox(height: 28),
-                          _AnimatedGlowButton(onPressed: _submit),
-                          const SizedBox(height: 26),
-                          Row(
-                            children: [
-                              Expanded(
-                                child: Divider(
-                                  color: const Color(0xFFCCCCCC),
-                                  thickness: 1,
-                                ),
+                              child: const Icon(
+                                Icons.person_rounded,
+                                size: 20,
+                                color: Color(0xFF667EEA),
                               ),
-                              const Padding(
-                                padding: EdgeInsets.symmetric(horizontal: 12),
-                                child: Text(
-                                  'or continue with',
-                                  style: TextStyle(
-                                    color: Color(0xFF888888),
-                                    fontSize: 13,
-                                    fontWeight: FontWeight.w500,
-                                  ),
-                                ),
-                              ),
-                              Expanded(
-                                child: Divider(
-                                  color: const Color(0xFFCCCCCC),
-                                  thickness: 1,
-                                ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 18),
-                          Row(
-                            children: [
-                              Expanded(
-                                child: _SocialButton(
-                                  icon: Icons.apple,
-                                  label: 'Apple',
-                                ),
-                              ),
-                              const SizedBox(width: 12),
-                              Expanded(
-                                child: _SocialButton(
-                                  icon: Icons.g_translate_rounded,
-                                  label: 'Google',
-                                ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 24),
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              const Text(
-                                'New here?',
-                                style: TextStyle(
-                                  color: Color(0xFF666666),
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.w500,
-                                ),
-                              ),
-                              const SizedBox(width: 6),
-                              TextButton(
-                                onPressed: () => HapticFeedback.selectionClick(),
-                                style: TextButton.styleFrom(
-                                  padding: EdgeInsets.zero,
-                                  minimumSize: Size.zero,
-                                  foregroundColor: const Color(0xFF1976D2),
-                                ),
-                                child: const Text(
-                                  'Create account',
-                                  style: TextStyle(
-                                    fontWeight: FontWeight.w800,
-                                    fontSize: 14,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ],
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                   ),
-                );
-              },
+                ),
+                // Chat messages
+                Expanded(
+                  child: _messages.isEmpty
+                      ? Center(
+                          child: Padding(
+                            padding: const EdgeInsets.all(32),
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Container(
+                                  width: 100,
+                                  height: 100,
+                                  decoration: BoxDecoration(
+                                    gradient: const LinearGradient(
+                                      begin: Alignment.topLeft,
+                                      end: Alignment.bottomRight,
+                                      colors: [
+                                        Color(0xFF667EEA),
+                                        Color(0xFF764BA2),
+                                      ],
+                                    ),
+                                    shape: BoxShape.circle,
+                                    boxShadow: [
+                                      BoxShadow(
+                                        color: const Color(0xFF667EEA).compatOpacity(0.4),
+                                        blurRadius: 40,
+                                        spreadRadius: 8,
+                                      ),
+                                      BoxShadow(
+                                        color: const Color(0xFF764BA2).compatOpacity(0.3),
+                                        blurRadius: 60,
+                                        spreadRadius: 12,
+                                      ),
+                                    ],
+                                  ),
+                                  child: const Icon(
+                                    Icons.auto_awesome_rounded,
+                                    size: 50,
+                                    color: Colors.white,
+                                  ),
+                                ),
+                                const SizedBox(height: 40),
+                                Text(
+                                  'Type to Ask',
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(
+                                    fontSize: 28,
+                                    fontWeight: FontWeight.w700,
+                                    color: const Color(0xFF1A1A1A).compatOpacity(0.9),
+                                    letterSpacing: -0.5,
+                                  ),
+                                ),
+                                const SizedBox(height: 12),
+                                Text(
+                                  'Start a conversation with your AI assistant',
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.w400,
+                                    color: const Color(0xFF8E8E93).compatOpacity(0.9),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        )
+                      : ListView.builder(
+                          controller: _scrollController,
+                          padding: const EdgeInsets.symmetric(vertical: 16),
+                          physics: const ClampingScrollPhysics(),
+                          cacheExtent: 1000,
+                          itemCount: _messages.length + (_isTyping ? 1 : 0),
+                          itemBuilder: (context, index) {
+                            if (index == _messages.length && _isTyping) {
+                              return const _TypingIndicator();
+                            }
+                            return _ChatBubble(message: _messages[index]);
+                          },
+                        ),
+                ),
+                // Input area
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
+                  child: _ChatInputField(
+                    controller: _messageCtrl,
+                    onSend: _sendMessage,
+                  ),
+                ),
+              ],
             ),
           ),
         ),
@@ -292,39 +355,21 @@ class _BreezeLoginState extends State<BreezeLogin> {
 
 /* ------------------------------ components ------------------------------ */
 
-class _AnimatedGlowButton extends StatefulWidget {
+class _GlassIconButton extends StatefulWidget {
+  final IconData icon;
   final VoidCallback onPressed;
 
-  const _AnimatedGlowButton({required this.onPressed});
+  const _GlassIconButton({
+    required this.icon,
+    required this.onPressed,
+  });
 
   @override
-  State<_AnimatedGlowButton> createState() => _AnimatedGlowButtonState();
+  State<_GlassIconButton> createState() => _GlassIconButtonState();
 }
 
-class _AnimatedGlowButtonState extends State<_AnimatedGlowButton>
-    with SingleTickerProviderStateMixin {
-  late AnimationController _controller;
-  late Animation<double> _glowAnimation;
+class _GlassIconButtonState extends State<_GlassIconButton> {
   bool _isPressed = false;
-
-  @override
-  void initState() {
-    super.initState();
-    _controller = AnimationController(
-      duration: const Duration(milliseconds: 1500),
-      vsync: this,
-    )..repeat(reverse: true);
-
-    _glowAnimation = Tween<double>(begin: 1.0, end: 1.3).animate(
-      CurvedAnimation(parent: _controller, curve: Curves.easeInOut),
-    );
-  }
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -335,87 +380,62 @@ class _AnimatedGlowButtonState extends State<_AnimatedGlowButton>
         widget.onPressed();
       },
       onTapCancel: () => setState(() => _isPressed = false),
-      child: AnimatedBuilder(
-        animation: _controller,
-        builder: (context, child) {
-          return Transform.scale(
-            scale: _isPressed ? 0.95 : 1.0,
-            child: Container(
-              height: 54,
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(27),
-                boxShadow: [
-                  BoxShadow(
-                    color: const Color(0xFF1976D2).compatOpacity(0.4 * _glowAnimation.value),
-                    blurRadius: 40 * _glowAnimation.value,
-                    spreadRadius: 8 * _glowAnimation.value,
-                  ),
-                  BoxShadow(
-                    color: const Color(0xFF42A5F5).compatOpacity(0.3 * _glowAnimation.value),
-                    blurRadius: 50 * _glowAnimation.value,
-                    spreadRadius: 12 * _glowAnimation.value,
-                  ),
-                  BoxShadow(
-                    color: const Color(0xFF64B5F6).compatOpacity(0.2 * _glowAnimation.value),
-                    blurRadius: 60 * _glowAnimation.value,
-                    spreadRadius: 15 * _glowAnimation.value,
-                  ),
-                ],
-              ),
-              child: ElevatedButton(
-                onPressed: widget.onPressed,
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF1976D2),
-                  foregroundColor: Colors.white,
-                  shadowColor: Colors.transparent,
-                  elevation: 0,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(27),
-                  ),
-                ),
-                child: const Text(
-                  'Continue',
-                  style: TextStyle(
-                    fontSize: 17,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: 0.3,
-                  ),
-                ),
-              ),
+      child: AnimatedScale(
+        scale: _isPressed ? 0.85 : 1.0,
+        duration: const Duration(milliseconds: 100),
+        child: Container(
+          width: 36,
+          height: 36,
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [
+                const Color(0xFFF5F5F7).compatOpacity(0.8),
+                const Color(0xFFE5E5EA).compatOpacity(0.6),
+              ],
             ),
-          );
-        },
+            shape: BoxShape.circle,
+          ),
+          child: Icon(
+            widget.icon,
+            size: 20,
+            color: const Color(0xFF667EEA),
+          ),
+        ),
       ),
     );
   }
 }
 
-class _GlassPanel extends StatefulWidget {
-  final double width;
-  final Widget child;
+class _ChatBubble extends StatefulWidget {
+  final ChatMessage message;
 
-  const _GlassPanel({required this.width, required this.child});
+  const _ChatBubble({required this.message});
 
   @override
-  State<_GlassPanel> createState() => _GlassPanelState();
+  State<_ChatBubble> createState() => _ChatBubbleState();
 }
 
-class _GlassPanelState extends State<_GlassPanel>
-    with SingleTickerProviderStateMixin {
+class _ChatBubbleState extends State<_ChatBubble> with SingleTickerProviderStateMixin {
   late AnimationController _controller;
-  late Animation<double> _shimmerAnimation;
+  late Animation<double> _scaleAnimation;
+  late Animation<double> _fadeAnimation;
 
   @override
   void initState() {
     super.initState();
     _controller = AnimationController(
-      duration: const Duration(seconds: 3),
+      duration: const Duration(milliseconds: 300),
       vsync: this,
-    )..repeat(reverse: true);
-
-    _shimmerAnimation = Tween<double>(begin: 0.08, end: 0.12).animate(
-      CurvedAnimation(parent: _controller, curve: Curves.easeInOut),
     );
+    _scaleAnimation = Tween<double>(begin: 0.9, end: 1.0).animate(
+      CurvedAnimation(parent: _controller, curve: Curves.easeOutBack),
+    );
+    _fadeAnimation = Tween<double>(begin: 0.0, end: 1.0).animate(
+      CurvedAnimation(parent: _controller, curve: Curves.easeOut),
+    );
+    _controller.forward();
   }
 
   @override
@@ -426,85 +446,163 @@ class _GlassPanelState extends State<_GlassPanel>
 
   @override
   Widget build(BuildContext context) {
-    return AnimatedBuilder(
-      animation: _controller,
-      builder: (context, child) {
-        return SizedBox(
-          width: widget.width,
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(_panelRadius),
+    return FadeTransition(
+      opacity: _fadeAnimation,
+      child: ScaleTransition(
+        scale: _scaleAnimation,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 6),
+          child: Row(
+            mainAxisAlignment:
+                widget.message.isUser ? MainAxisAlignment.end : MainAxisAlignment.start,
+            children: [
+              Flexible(
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(22),
+                  child: BackdropFilter(
+                    filter: ui.ImageFilter.blur(sigmaX: 10, sigmaY: 10),
+                    child: Container(
+                      constraints: BoxConstraints(
+                        maxWidth: MediaQuery.of(context).size.width * 0.75,
+                      ),
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                          colors: widget.message.isUser
+                              ? [
+                                  const Color(0xFF667EEA).compatOpacity(0.95),
+                                  const Color(0xFF764BA2).compatOpacity(0.95),
+                                ]
+                              : [
+                                  Colors.white.compatOpacity(0.9),
+                                  Colors.white.compatOpacity(0.7),
+                                ],
+                        ),
+                        borderRadius: BorderRadius.circular(22),
+                        border: Border.all(
+                          color: Colors.white.compatOpacity(0.3),
+                          width: 1.5,
+                        ),
+                        boxShadow: [
+                          BoxShadow(
+                            color: widget.message.isUser
+                                ? const Color(0xFF667EEA).compatOpacity(0.3)
+                                : Colors.black.compatOpacity(0.1),
+                            blurRadius: 20,
+                            spreadRadius: 2,
+                            offset: const Offset(0, 8),
+                          ),
+                        ],
+                      ),
+                      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+                      child: Text(
+                        widget.message.text,
+                        style: TextStyle(
+                          color: widget.message.isUser
+                              ? Colors.white
+                              : const Color(0xFF1A1A1A),
+                          fontSize: 16,
+                          fontWeight: FontWeight.w500,
+                          height: 1.5,
+                          letterSpacing: -0.2,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _TypingIndicator extends StatelessWidget {
+  const _TypingIndicator();
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 6),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.start,
+        children: [
+          ClipRRect(
+            borderRadius: BorderRadius.circular(22),
             child: BackdropFilter(
-              filter: ImageFilter.blur(sigmaX: 35, sigmaY: 35),
+              filter: ui.ImageFilter.blur(sigmaX: 10, sigmaY: 10),
               child: Container(
                 decoration: BoxDecoration(
                   gradient: LinearGradient(
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
                     colors: [
-                      Colors.white.compatOpacity(0.85 + (_shimmerAnimation.value * 0.5)),
-                      Colors.white.compatOpacity(0.75),
+                      Colors.white.compatOpacity(0.9),
+                      Colors.white.compatOpacity(0.7),
                     ],
                   ),
-                  borderRadius: BorderRadius.circular(_panelRadius),
+                  borderRadius: BorderRadius.circular(22),
                   border: Border.all(
-                    color: Colors.white.compatOpacity(0.8),
+                    color: Colors.white.compatOpacity(0.3),
                     width: 1.5,
                   ),
                   boxShadow: [
                     BoxShadow(
-                      color: Colors.black.compatOpacity(0.08),
-                      blurRadius: 50,
-                      offset: const Offset(0, 25),
-                      spreadRadius: -10,
-                    ),
-                    BoxShadow(
-                      color: const Color(0xFFE0E0E0).compatOpacity(0.6),
-                      blurRadius: 50,
-                      spreadRadius: 5,
-                    ),
-                    BoxShadow(
-                      color: const Color(0xFFD0D0D0).compatOpacity(0.4),
-                      blurRadius: 60,
-                      spreadRadius: 8,
+                      color: Colors.black.compatOpacity(0.1),
+                      blurRadius: 20,
+                      spreadRadius: 2,
+                      offset: const Offset(0, 8),
                     ),
                   ],
                 ),
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(32, 40, 32, 30),
-                  child: widget.child,
+                padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 16),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: const [
+                    _DotIndicator(delay: 0),
+                    SizedBox(width: 6),
+                    _DotIndicator(delay: 200),
+                    SizedBox(width: 6),
+                    _DotIndicator(delay: 400),
+                  ],
                 ),
               ),
             ),
           ),
-        );
-      },
+        ],
+      ),
     );
   }
 }
 
-class _LockBadge extends StatefulWidget {
-  const _LockBadge();
+class _DotIndicator extends StatefulWidget {
+  final int delay;
+
+  const _DotIndicator({required this.delay});
 
   @override
-  State<_LockBadge> createState() => _LockBadgeState();
+  State<_DotIndicator> createState() => _DotIndicatorState();
 }
 
-class _LockBadgeState extends State<_LockBadge>
+class _DotIndicatorState extends State<_DotIndicator>
     with SingleTickerProviderStateMixin {
   late AnimationController _controller;
-  late Animation<double> _pulseAnimation;
 
   @override
   void initState() {
     super.initState();
     _controller = AnimationController(
-      duration: const Duration(milliseconds: 2000),
+      duration: const Duration(milliseconds: 600),
       vsync: this,
-    )..repeat(reverse: true);
-
-    _pulseAnimation = Tween<double>(begin: 1.0, end: 1.15).animate(
-      CurvedAnimation(parent: _controller, curve: Curves.easeInOut),
     );
+    Future.delayed(Duration(milliseconds: widget.delay), () {
+      if (mounted) {
+        _controller.repeat(reverse: true);
+      }
+    });
   }
 
   @override
@@ -518,39 +616,29 @@ class _LockBadgeState extends State<_LockBadge>
     return AnimatedBuilder(
       animation: _controller,
       builder: (context, child) {
-        return Container(
-          height: 70,
-          width: 70,
-          decoration: BoxDecoration(
-            color: const Color(0xFF1976D2),
-            shape: BoxShape.circle,
-            boxShadow: [
-              BoxShadow(
-                color: const Color(0xFF1976D2).compatOpacity(0.5 * _pulseAnimation.value),
-                blurRadius: 50 * _pulseAnimation.value,
-                spreadRadius: 10 * _pulseAnimation.value,
+        return Opacity(
+          opacity: 0.3 + (0.7 * _controller.value),
+          child: Container(
+            width: 8,
+            height: 8,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              gradient: const LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [
+                  Color(0xFF667EEA),
+                  Color(0xFF764BA2),
+                ],
               ),
-              BoxShadow(
-                color: const Color(0xFF42A5F5).compatOpacity(0.4 * _pulseAnimation.value),
-                blurRadius: 60 * _pulseAnimation.value,
-                spreadRadius: 15 * _pulseAnimation.value,
-              ),
-              BoxShadow(
-                color: const Color(0xFF64B5F6).compatOpacity(0.3 * _pulseAnimation.value),
-                blurRadius: 70 * _pulseAnimation.value,
-                spreadRadius: 20 * _pulseAnimation.value,
-              ),
-              BoxShadow(
-                color: Colors.black.compatOpacity(0.1),
-                blurRadius: 20,
-                offset: const Offset(0, 8),
-              ),
-            ],
-          ),
-          child: const Icon(
-            Icons.lock_outline_rounded,
-            size: 32,
-            color: Colors.white,
+              boxShadow: [
+                BoxShadow(
+                  color: const Color(0xFF667EEA).compatOpacity(0.3),
+                  blurRadius: 4,
+                  spreadRadius: 1,
+                ),
+              ],
+            ),
           ),
         );
       },
@@ -558,186 +646,145 @@ class _LockBadgeState extends State<_LockBadge>
   }
 }
 
-class _InputField extends StatefulWidget {
+class _ChatInputField extends StatefulWidget {
   final TextEditingController controller;
-  final String hint;
-  final IconData icon;
-  final bool obscure;
-  final TextInputType? keyboardType;
-  final ValueChanged<String>? onSubmitted;
+  final VoidCallback onSend;
 
-  const _InputField({
+  const _ChatInputField({
     required this.controller,
-    required this.hint,
-    required this.icon,
-    this.obscure = false,
-    this.keyboardType,
-    this.onSubmitted,
+    required this.onSend,
   });
 
   @override
-  State<_InputField> createState() => _InputFieldState();
+  State<_ChatInputField> createState() => _ChatInputFieldState();
 }
 
-class _InputFieldState extends State<_InputField> {
-  late bool _obscured = widget.obscure;
+class _ChatInputFieldState extends State<_ChatInputField> {
+  bool _hasText = false;
 
   @override
-  Widget build(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        color: Colors.white.compatOpacity(0.5),
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(
-          color: const Color(0xFFE0E0E0),
-          width: 1.2,
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: const Color(0xFFE0E0E0).compatOpacity(0.5),
-            blurRadius: 25,
-            spreadRadius: 2,
-          ),
-          BoxShadow(
-            color: const Color(0xFFD0D0D0).compatOpacity(0.3),
-            blurRadius: 30,
-            spreadRadius: 3,
-          ),
-        ],
-      ),
-      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 4),
-      child: Row(
-        children: [
-          Icon(widget.icon, color: const Color(0xFF1976D2), size: 20),
-          const SizedBox(width: 12),
-          Expanded(
-            child: TextField(
-              controller: widget.controller,
-              obscureText: _obscured,
-              keyboardType: widget.keyboardType,
-              textInputAction:
-                  widget.obscure ? TextInputAction.done : TextInputAction.next,
-              onSubmitted: widget.onSubmitted,
-              cursorColor: const Color(0xFF1976D2),
-              decoration: InputDecoration(
-                hintText: widget.hint,
-                border: InputBorder.none,
-                hintStyle: const TextStyle(
-                  color: Color(0xFFAAAAAA),
-                  fontWeight: FontWeight.w400,
-                  fontSize: 15,
-                ),
-              ),
-              style: const TextStyle(
-                fontSize: 15,
-                fontWeight: FontWeight.w500,
-                color: Color(0xFF1A1A1A),
-              ),
-            ),
-          ),
-          if (widget.obscure)
-            IconButton(
-              onPressed: () => setState(() => _obscured = !_obscured),
-              icon: Icon(
-                _obscured ? Icons.visibility_off : Icons.visibility,
-                color: const Color(0xFF1976D2),
-                size: 19,
-              ),
-              splashRadius: 18,
-            ),
-        ],
-      ),
-    );
+  void initState() {
+    super.initState();
+    widget.controller.addListener(_onTextChanged);
   }
-}
-
-class _SocialButton extends StatefulWidget {
-  final IconData icon;
-  final String label;
-
-  const _SocialButton({required this.icon, required this.label});
 
   @override
-  State<_SocialButton> createState() => _SocialButtonState();
-}
+  void dispose() {
+    widget.controller.removeListener(_onTextChanged);
+    super.dispose();
+  }
 
-class _SocialButtonState extends State<_SocialButton> {
-  bool _isPressed = false;
+  void _onTextChanged() {
+    final hasText = widget.controller.text.trim().isNotEmpty;
+    if (hasText != _hasText) {
+      setState(() => _hasText = hasText);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      onTapDown: (_) => setState(() => _isPressed = true),
-      onTapUp: (_) {
-        setState(() => _isPressed = false);
-        HapticFeedback.selectionClick();
-      },
-      onTapCancel: () => setState(() => _isPressed = false),
-      child: Transform.scale(
-        scale: _isPressed ? 0.95 : 1.0,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 200),
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(28),
+      child: BackdropFilter(
+        filter: ui.ImageFilter.blur(sigmaX: 15, sigmaY: 15),
+        child: Container(
+          height: 56,
           decoration: BoxDecoration(
-            color: Colors.white.compatOpacity(0.4),
-            borderRadius: BorderRadius.circular(18),
-            border: Border.all(
-              color: _isPressed
-                  ? const Color(0xFFCCCCCC)
-                  : const Color(0xFFE0E0E0),
-              width: 1,
-            ),
-            boxShadow: _isPressed
-                ? [
-                    BoxShadow(
-                      color: const Color(0xFFD0D0D0).compatOpacity(0.6),
-                      blurRadius: 30,
-                      spreadRadius: 3,
-                    ),
-                    BoxShadow(
-                      color: const Color(0xFF1976D2).compatOpacity(0.2),
-                      blurRadius: 35,
-                      spreadRadius: 5,
-                    ),
-                  ]
-                : [
-                    BoxShadow(
-                      color: const Color(0xFFE0E0E0).compatOpacity(0.4),
-                      blurRadius: 20,
-                      spreadRadius: 1,
-                    ),
-                    BoxShadow(
-                      color: const Color(0xFFD0D0D0).compatOpacity(0.3),
-                      blurRadius: 25,
-                      spreadRadius: 2,
-                    ),
-                  ],
-          ),
-          child: OutlinedButton(
-            onPressed: () => HapticFeedback.selectionClick(),
-            style: OutlinedButton.styleFrom(
-              foregroundColor: const Color(0xFF1A1A1A),
-              backgroundColor: Colors.transparent,
-              side: BorderSide.none,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(18),
-              ),
-              padding: const EdgeInsets.symmetric(vertical: 16),
-            ),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(widget.icon, size: 18, color: const Color(0xFF1976D2)),
-                const SizedBox(width: 8),
-                Text(
-                  widget.label,
-                  style: const TextStyle(
-                    fontWeight: FontWeight.w600,
-                    fontSize: 15,
-                    color: Color(0xFF1A1A1A),
-                  ),
-                ),
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [
+                Colors.white.compatOpacity(0.95),
+                Colors.white.compatOpacity(0.85),
               ],
             ),
+            borderRadius: BorderRadius.circular(28),
+            border: Border.all(
+              color: Colors.white.compatOpacity(0.8),
+              width: 2,
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: const Color(0xFF667EEA).compatOpacity(0.15),
+                blurRadius: 30,
+                spreadRadius: 5,
+                offset: const Offset(0, 10),
+              ),
+              BoxShadow(
+                color: Colors.black.compatOpacity(0.08),
+                blurRadius: 20,
+                offset: const Offset(0, 5),
+              ),
+            ],
+          ),
+          child: Row(
+            children: [
+              const SizedBox(width: 24),
+              Expanded(
+                child: TextField(
+                  controller: widget.controller,
+                  maxLines: 1,
+                  textInputAction: TextInputAction.send,
+                  onSubmitted: (_) => widget.onSend(),
+                  cursorColor: const Color(0xFF667EEA),
+                  decoration: InputDecoration(
+                    hintText: 'Ask Anything',
+                    border: InputBorder.none,
+                    contentPadding: const EdgeInsets.symmetric(vertical: 16),
+                    hintStyle: TextStyle(
+                      color: const Color(0xFF8E8E93).compatOpacity(0.7),
+                      fontWeight: FontWeight.w400,
+                      fontSize: 16,
+                    ),
+                  ),
+                  style: const TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w500,
+                    color: Color(0xFF1A1A1A),
+                    height: 1.4,
+                  ),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.only(right: 8),
+                child: GestureDetector(
+                  onTap: _hasText ? widget.onSend : null,
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 200),
+                    width: 40,
+                    height: 40,
+                    decoration: BoxDecoration(
+                      gradient: _hasText
+                          ? const LinearGradient(
+                              begin: Alignment.topLeft,
+                              end: Alignment.bottomRight,
+                              colors: [
+                                Color(0xFF667EEA),
+                                Color(0xFF764BA2),
+                              ],
+                            )
+                          : null,
+                      color: _hasText ? null : const Color(0xFFE5E5EA).compatOpacity(0.5),
+                      shape: BoxShape.circle,
+                      boxShadow: _hasText
+                          ? [
+                              BoxShadow(
+                                color: const Color(0xFF667EEA).compatOpacity(0.4),
+                                blurRadius: 15,
+                                spreadRadius: 2,
+                              ),
+                            ]
+                          : null,
+                    ),
+                    child: Icon(
+                      Icons.arrow_upward_rounded,
+                      color: _hasText ? Colors.white : const Color(0xFFC7C7CC),
+                      size: 22,
+                    ),
+                  ),
+                ),
+              ),
+            ],
           ),
         ),
       ),
@@ -752,104 +799,18 @@ class _CalmBackdrop extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Stack(
-      children: [
-        Container(
-          decoration: const BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [
-                Color(0xFFFAFAFA),
-                Color(0xFFF5F5F5),
-                Color(0xFFEEEEEE),
-                Color(0xFFE8E8E8),
-              ],
-              stops: [0.0, 0.3, 0.7, 1.0],
-            ),
-          ),
-        ),
-        Positioned(
-          left: -150,
-          top: -150,
-          child: _GlowCircle(
-            size: 550,
-            color: const Color(0xFFFFFFFF).compatOpacity(0.6),
-          ),
-        ),
-        Positioned(
-          right: -130,
-          bottom: -130,
-          child: _GlowCircle(
-            size: 520,
-            color: const Color(0xFFF0F0F0).compatOpacity(0.5),
-          ),
-        ),
-        Positioned(
-          right: 20,
-          top: 60,
-          child: _GlowCircle(
-            size: 480,
-            color: const Color(0xFFE0E0E0).compatOpacity(0.55),
-          ),
-        ),
-        Positioned(
-          left: 30,
-          bottom: 130,
-          child: _GlowCircle(
-            size: 420,
-            color: const Color(0xFFDDDDDD).compatOpacity(0.5),
-          ),
-        ),
-        Positioned(
-          left: 120,
-          top: 220,
-          child: _GlowCircle(
-            size: 380,
-            color: const Color(0xFFE5E5E5).compatOpacity(0.45),
-          ),
-        ),
-        Positioned(
-          right: 100,
-          bottom: 250,
-          child: _GlowCircle(
-            size: 340,
-            color: const Color(0xFFD8D8D8).compatOpacity(0.5),
-          ),
-        ),
-        Positioned(
-          left: 200,
-          bottom: 100,
-          child: _GlowCircle(
-            size: 300,
-            color: const Color(0xFFEEEEEE).compatOpacity(0.4),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _GlowCircle extends StatelessWidget {
-  final double size;
-  final Color color;
-
-  const _GlowCircle({required this.size, required this.color});
-
-  @override
-  Widget build(BuildContext context) {
     return Container(
-      width: size,
-      height: size,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        gradient: RadialGradient(
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
           colors: [
-            color,
-            color.compatOpacity(0.0),
+            Color(0xFFF5F7FA),
+            Color(0xFFC3CFE2),
           ],
         ),
       ),
     );
   }
 }
+
