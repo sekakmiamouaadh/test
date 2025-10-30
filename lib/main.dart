@@ -8,6 +8,20 @@ void main() => runApp(const BreezeLoginApp());
 const _accent = Color(0xFF1EBB93);
 const _panelRadius = 30.0;
 
+extension _ColorOpacityCompat on Color {
+  /// Provides forward-compatible opacity adjustments without relying on
+  /// bleeding-edge SDK APIs.
+  Color compatOpacity(double opacity) {
+    final clamped = opacity.clamp(0.0, 1.0);
+    // ignore: deprecated_member_use
+    final channels = value & 0x00FFFFFF;
+    final r = (channels >> 16) & 0xFF;
+    final g = (channels >> 8) & 0xFF;
+    final b = channels & 0xFF;
+    return Color.fromARGB((clamped * 255).round(), r, g, b);
+  }
+}
+
 class BreezeLoginApp extends StatelessWidget {
   const BreezeLoginApp({super.key});
 
@@ -154,24 +168,31 @@ class _BreezeLoginState extends State<BreezeLogin> {
                                   fontSize: 14,
                                 ),
                               ),
-                              const Spacer(),
-                              TextButton(
-                                onPressed: () =>
-                                    ScaffoldMessenger.of(context).showSnackBar(
-                                  const SnackBar(
-                                    content: Text('Reset password (coming soon)'),
-                                  ),
-                                ),
-                                style: TextButton.styleFrom(
-                                  foregroundColor: const Color(0xFF1976D2),
-                                  padding: EdgeInsets.zero,
-                                  minimumSize: Size.zero,
-                                ),
-                                child: const Text(
-                                  'Forgot password?',
-                                  style: TextStyle(
-                                    fontWeight: FontWeight.w700,
-                                    fontSize: 14,
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Align(
+                                  alignment: Alignment.centerRight,
+                                  child: TextButton(
+                                    onPressed: () =>
+                                        ScaffoldMessenger.of(context).showSnackBar(
+                                      const SnackBar(
+                                        content: Text('Reset password (coming soon)'),
+                                      ),
+                                    ),
+                                    style: TextButton.styleFrom(
+                                      foregroundColor: const Color(0xFF1976D2),
+                                      padding: EdgeInsets.zero,
+                                      minimumSize: Size.zero,
+                                    ),
+                                    child: const Text(
+                                      'Forgot password?',
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        fontWeight: FontWeight.w700,
+                                        fontSize: 14,
+                                      ),
+                                    ),
                                   ),
                                 ),
                               ),
@@ -325,17 +346,17 @@ class _AnimatedGlowButtonState extends State<_AnimatedGlowButton>
                 borderRadius: BorderRadius.circular(27),
                 boxShadow: [
                   BoxShadow(
-                    color: const Color(0xFF1976D2).withValues(alpha: 0.4 * _glowAnimation.value),
+                    color: const Color(0xFF1976D2).compatOpacity(0.4 * _glowAnimation.value),
                     blurRadius: 40 * _glowAnimation.value,
                     spreadRadius: 8 * _glowAnimation.value,
                   ),
                   BoxShadow(
-                    color: const Color(0xFF42A5F5).withValues(alpha: 0.3 * _glowAnimation.value),
+                    color: const Color(0xFF42A5F5).compatOpacity(0.3 * _glowAnimation.value),
                     blurRadius: 50 * _glowAnimation.value,
                     spreadRadius: 12 * _glowAnimation.value,
                   ),
                   BoxShadow(
-                    color: const Color(0xFF64B5F6).withValues(alpha: 0.2 * _glowAnimation.value),
+                    color: const Color(0xFF64B5F6).compatOpacity(0.2 * _glowAnimation.value),
                     blurRadius: 60 * _glowAnimation.value,
                     spreadRadius: 15 * _glowAnimation.value,
                   ),
@@ -420,29 +441,29 @@ class _GlassPanelState extends State<_GlassPanel>
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
                     colors: [
-                      Colors.white.withValues(alpha: 0.85 + (_shimmerAnimation.value * 0.5)),
-                      Colors.white.withValues(alpha: 0.75),
+                      Colors.white.compatOpacity(0.85 + (_shimmerAnimation.value * 0.5)),
+                      Colors.white.compatOpacity(0.75),
                     ],
                   ),
                   borderRadius: BorderRadius.circular(_panelRadius),
                   border: Border.all(
-                    color: Colors.white.withValues(alpha: 0.8),
+                    color: Colors.white.compatOpacity(0.8),
                     width: 1.5,
                   ),
                   boxShadow: [
                     BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.08),
+                      color: Colors.black.compatOpacity(0.08),
                       blurRadius: 50,
                       offset: const Offset(0, 25),
                       spreadRadius: -10,
                     ),
                     BoxShadow(
-                      color: const Color(0xFFE0E0E0).withValues(alpha: 0.6),
+                      color: const Color(0xFFE0E0E0).compatOpacity(0.6),
                       blurRadius: 50,
                       spreadRadius: 5,
                     ),
                     BoxShadow(
-                      color: const Color(0xFFD0D0D0).withValues(alpha: 0.4),
+                      color: const Color(0xFFD0D0D0).compatOpacity(0.4),
                       blurRadius: 60,
                       spreadRadius: 8,
                     ),
@@ -505,22 +526,22 @@ class _LockBadgeState extends State<_LockBadge>
             shape: BoxShape.circle,
             boxShadow: [
               BoxShadow(
-                color: const Color(0xFF1976D2).withValues(alpha: 0.5 * _pulseAnimation.value),
+                color: const Color(0xFF1976D2).compatOpacity(0.5 * _pulseAnimation.value),
                 blurRadius: 50 * _pulseAnimation.value,
                 spreadRadius: 10 * _pulseAnimation.value,
               ),
               BoxShadow(
-                color: const Color(0xFF42A5F5).withValues(alpha: 0.4 * _pulseAnimation.value),
+                color: const Color(0xFF42A5F5).compatOpacity(0.4 * _pulseAnimation.value),
                 blurRadius: 60 * _pulseAnimation.value,
                 spreadRadius: 15 * _pulseAnimation.value,
               ),
               BoxShadow(
-                color: const Color(0xFF64B5F6).withValues(alpha: 0.3 * _pulseAnimation.value),
+                color: const Color(0xFF64B5F6).compatOpacity(0.3 * _pulseAnimation.value),
                 blurRadius: 70 * _pulseAnimation.value,
                 spreadRadius: 20 * _pulseAnimation.value,
               ),
               BoxShadow(
-                color: Colors.black.withValues(alpha: 0.1),
+                color: Colors.black.compatOpacity(0.1),
                 blurRadius: 20,
                 offset: const Offset(0, 8),
               ),
@@ -565,7 +586,7 @@ class _InputFieldState extends State<_InputField> {
   Widget build(BuildContext context) {
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.5),
+        color: Colors.white.compatOpacity(0.5),
         borderRadius: BorderRadius.circular(20),
         border: Border.all(
           color: const Color(0xFFE0E0E0),
@@ -573,12 +594,12 @@ class _InputFieldState extends State<_InputField> {
         ),
         boxShadow: [
           BoxShadow(
-            color: const Color(0xFFE0E0E0).withValues(alpha: 0.5),
+            color: const Color(0xFFE0E0E0).compatOpacity(0.5),
             blurRadius: 25,
             spreadRadius: 2,
           ),
           BoxShadow(
-            color: const Color(0xFFD0D0D0).withValues(alpha: 0.3),
+            color: const Color(0xFFD0D0D0).compatOpacity(0.3),
             blurRadius: 30,
             spreadRadius: 3,
           ),
@@ -657,7 +678,7 @@ class _SocialButtonState extends State<_SocialButton> {
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 200),
           decoration: BoxDecoration(
-            color: Colors.white.withValues(alpha: 0.4),
+            color: Colors.white.compatOpacity(0.4),
             borderRadius: BorderRadius.circular(18),
             border: Border.all(
               color: _isPressed
@@ -668,24 +689,24 @@ class _SocialButtonState extends State<_SocialButton> {
             boxShadow: _isPressed
                 ? [
                     BoxShadow(
-                      color: const Color(0xFFD0D0D0).withValues(alpha: 0.6),
+                      color: const Color(0xFFD0D0D0).compatOpacity(0.6),
                       blurRadius: 30,
                       spreadRadius: 3,
                     ),
                     BoxShadow(
-                      color: const Color(0xFF1976D2).withValues(alpha: 0.2),
+                      color: const Color(0xFF1976D2).compatOpacity(0.2),
                       blurRadius: 35,
                       spreadRadius: 5,
                     ),
                   ]
                 : [
                     BoxShadow(
-                      color: const Color(0xFFE0E0E0).withValues(alpha: 0.4),
+                      color: const Color(0xFFE0E0E0).compatOpacity(0.4),
                       blurRadius: 20,
                       spreadRadius: 1,
                     ),
                     BoxShadow(
-                      color: const Color(0xFFD0D0D0).withValues(alpha: 0.3),
+                      color: const Color(0xFFD0D0D0).compatOpacity(0.3),
                       blurRadius: 25,
                       spreadRadius: 2,
                     ),
@@ -753,7 +774,7 @@ class _CalmBackdrop extends StatelessWidget {
           top: -150,
           child: _GlowCircle(
             size: 550,
-            color: const Color(0xFFFFFFFF).withValues(alpha: 0.6),
+            color: const Color(0xFFFFFFFF).compatOpacity(0.6),
           ),
         ),
         Positioned(
@@ -761,7 +782,7 @@ class _CalmBackdrop extends StatelessWidget {
           bottom: -130,
           child: _GlowCircle(
             size: 520,
-            color: const Color(0xFFF0F0F0).withValues(alpha: 0.5),
+            color: const Color(0xFFF0F0F0).compatOpacity(0.5),
           ),
         ),
         Positioned(
@@ -769,7 +790,7 @@ class _CalmBackdrop extends StatelessWidget {
           top: 60,
           child: _GlowCircle(
             size: 480,
-            color: const Color(0xFFE0E0E0).withValues(alpha: 0.55),
+            color: const Color(0xFFE0E0E0).compatOpacity(0.55),
           ),
         ),
         Positioned(
@@ -777,7 +798,7 @@ class _CalmBackdrop extends StatelessWidget {
           bottom: 130,
           child: _GlowCircle(
             size: 420,
-            color: const Color(0xFFDDDDDD).withValues(alpha: 0.5),
+            color: const Color(0xFFDDDDDD).compatOpacity(0.5),
           ),
         ),
         Positioned(
@@ -785,7 +806,7 @@ class _CalmBackdrop extends StatelessWidget {
           top: 220,
           child: _GlowCircle(
             size: 380,
-            color: const Color(0xFFE5E5E5).withValues(alpha: 0.45),
+            color: const Color(0xFFE5E5E5).compatOpacity(0.45),
           ),
         ),
         Positioned(
@@ -793,7 +814,7 @@ class _CalmBackdrop extends StatelessWidget {
           bottom: 250,
           child: _GlowCircle(
             size: 340,
-            color: const Color(0xFFD8D8D8).withValues(alpha: 0.5),
+            color: const Color(0xFFD8D8D8).compatOpacity(0.5),
           ),
         ),
         Positioned(
@@ -801,7 +822,7 @@ class _CalmBackdrop extends StatelessWidget {
           bottom: 100,
           child: _GlowCircle(
             size: 300,
-            color: const Color(0xFFEEEEEE).withValues(alpha: 0.4),
+            color: const Color(0xFFEEEEEE).compatOpacity(0.4),
           ),
         ),
       ],
@@ -825,7 +846,7 @@ class _GlowCircle extends StatelessWidget {
         gradient: RadialGradient(
           colors: [
             color,
-            color.withValues(alpha: 0.0),
+            color.compatOpacity(0.0),
           ],
         ),
       ),
